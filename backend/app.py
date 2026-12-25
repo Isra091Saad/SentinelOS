@@ -4,7 +4,7 @@ from datetime import timedelta
 import os
 from pathlib import Path
 
-from flask import Flask, jsonify, send_from_directory, session
+from flask import Flask, jsonify, request, send_from_directory, session
 from flask_cors import CORS
 from flask_socketio import SocketIO
 
@@ -94,9 +94,7 @@ def create_app(
     @app.errorhandler(404)
     def handle_404(err):
         # Serve React SPA for non-API routes when production build exists
-        if dist_dir.exists() and not (
-            os.path.normpath(str(getattr(err, "description", ""))).startswith("/api")
-        ):
+        if dist_dir.exists() and not request.path.startswith("/api"):
             index_file = dist_dir / "index.html"
             if index_file.exists():
                 return send_from_directory(str(dist_dir), "index.html")
@@ -112,7 +110,8 @@ def create_app(
             }
         )
 
-    socketio.init_app(app, cors_allowed_origins=Config.CORS_ORIGINS)
+    cors_origins = "*" if Config.CORS_ORIGINS == ["*"] else Config.CORS_ORIGINS
+    socketio.init_app(app, cors_allowed_origins=cors_origins)
     orchestrator.set_socketio(socketio)
 
     @socketio.on("connect")
