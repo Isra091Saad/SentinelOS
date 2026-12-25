@@ -1,7 +1,7 @@
 # Fly.io configuration for SentinelOS
 # Replace "sentinelos-soc" with your own unique Fly app name if already taken.
-app = "sentinelos-soc"
-primary_region = "sin"
+app = "sentinelos"
+primary_region = "iad"
 
 [build]
   dockerfile = "Dockerfile"
@@ -11,7 +11,7 @@ primary_region = "sin"
   SENTINEL_PORT = "5000"
   SENTINEL_DB_PATH = "/app/data/sentinelos.db"
   SENTINEL_COOKIE_SECURE = "true"
-  SENTINEL_CORS_ORIGINS = "*"
+  SENTINEL_CORS_ORIGINS = "https://sentinelos.fly.dev"
 
 [mounts]
   source = "sentinelos_data"
@@ -28,7 +28,7 @@ primary_region = "sin"
   [[http_service.checks]]
     interval = "30s"
     timeout = "5s"
-    grace_period = "15s"
+    grace_period = "30s"
     method = "GET"
     path = "/api/health"
 

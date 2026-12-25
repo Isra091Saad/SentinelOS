@@ -47,18 +47,17 @@ class MonitorOrchestrator:
         self.alert_manager.set_socketio(socketio)
 
     def start(self) -> None:
-        """Warm baselines, start FIM Watchdog observers, and launch monitoring loop."""
+        """Warm baselines and launch monitoring + FIM threads without blocking HTTP startup."""
         if self._thread and self._thread.is_alive():
             return
         history = get_system_metrics_history(limit=120, db_path=self.db_path)
         self.anomaly_detector.seed_from_history(history)
 
-        # Initialize FIM baseline and start Watchdog
-        self.fim_monitor.initialize_all_baselines(verify_only=False)
-        self.fim_monitor.start()
-
-        # Run one synchronous cycle immediately so initial API requests have live data
-        self.run_cycle()
+        # Run one fast telemetry cycle immediately so initial API requests have live data
+        try:
+            self.run_cycle()
+        except Exception:
+            pass
 
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._loop, name="sentinel-monitor", daemon=True)
@@ -72,6 +71,13 @@ class MonitorOrchestrator:
             self._thread.join(timeout=4)
 
     def _loop(self) -> None:
+        # Initialize FIM baseline and Watchdog asynchronously so port binding is instant
+        try:
+            self.fim_monitor.initialize_all_baselines(verify_only=False)
+            self.fim_monitor.start()
+        except Exception:
+            pass
+
         while not self._stop_event.is_set():
             settings = get_all_settings(self.db_path)
             interval = max(2, min(60, int(settings.get("monitoring_interval_sec", 3))))
