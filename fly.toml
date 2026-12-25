@@ -1,0 +1,38 @@
+# Fly.io configuration for SentinelOS
+# Replace "sentinelos-soc" with your own unique Fly app name if already taken.
+app = "sentinelos-soc"
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SENTINEL_HOST = "0.0.0.0"
+  SENTINEL_PORT = "5000"
+  SENTINEL_DB_PATH = "/app/data/sentinelos.db"
+  SENTINEL_COOKIE_SECURE = "true"
+  SENTINEL_CORS_ORIGINS = "*"
+
+[mounts]
+  source = "sentinelos_data"
+  destination = "/app/data"
+
+[http_service]
+  internal_port = 5000
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["app"]
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "15s"
+    method = "GET"
+    path = "/api/health"
+
+[[vm]]
+  memory = "512mb"
+  cpu_kind = "shared"
+  cpus = 1
